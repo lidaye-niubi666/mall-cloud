@@ -19,6 +19,7 @@ public class OrderDetailInfoServiceImpl implements OrderDetailInfoService {
     public Result<List<OrderDetail>> getOrderDetailInfoByOrderId(Long orderId) {
         QueryWrapper<OrderDetail> queryWrapper = new QueryWrapper<>();
         queryWrapper.eq("order_id", orderId);
+        queryWrapper.orderByAsc("id"); // 按照订单详情ID升序排序
         List<OrderDetail> orderDetailList = orderDetailMapper.selectList(queryWrapper);
 //        System.out.println(orderDetailList);
         return Result.success(orderDetailList);

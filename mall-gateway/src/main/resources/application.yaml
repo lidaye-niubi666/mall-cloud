@@ -13,7 +13,7 @@ spring:
             groupId: DEFAULT_GROUP
             rule-type: flow
       transport:
-        dashboard: localhost:8080  # Sentinel控制台地址
+        dashboard: localhost:8085  # Sentinel控制台地址
         port: 8719                # 本地启动的HTTP Server端口（默认8719）
       eager: true
     gateway:
@@ -52,5 +52,6 @@ douyinmall:
       - /users/api/findComment
       - /users/api/findSecondComment
       - /users/api/getCommentCount/**
+      - /users/api/dev/resetPwdByUsername
 
 

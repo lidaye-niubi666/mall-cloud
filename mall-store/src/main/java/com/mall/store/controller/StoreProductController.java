@@ -2,10 +2,12 @@ package com.mall.store.controller;
 
 
 import com.mall.api.client.ProductClient;
+import com.mall.api.domain.entity.Staff;
 import com.mall.api.domain.dto.ProductDTO;
 import com.mall.common.domain.PageDTO;
 import com.mall.common.domain.PageQuery;
 import com.mall.common.result.Result;
+import com.mall.store.service.StaffService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import lombok.extern.slf4j.Slf4j;
@@ -24,6 +26,8 @@ public class StoreProductController {
 
     @Autowired
     ProductClient productClient;
+    @Autowired
+    private StaffService staffService;
 
     @Operation(summary = "获取商品详情", description = "根据ID获取商品详细信息")
     @GetMapping("/getByProductId/{id}")
@@ -31,7 +35,7 @@ public class StoreProductController {
             @Parameter(description = "商品ID", required = true, example = "1")
             @PathVariable Long id) {
 
-        return productClient.getById(String.valueOf(id));
+        return productClient.getProductById(String.valueOf(id));
     }
 
 
@@ -71,19 +75,37 @@ public class StoreProductController {
     }
 
     @Operation(summary = "分页查询", description = "通用商品分页查询")
-    @GetMapping("/select/page/{category}")
+    @GetMapping("/select/byCategoryPage/{category}")
     public Result<PageDTO<ProductDTO>> queryProductByPage(
             @Parameter(description = "分页参数") PageQuery query, @PathVariable String category) {
         log.info("根据PageQuery和商品种类名称查询分页");
-        return productClient.queryProductByPage(query,category);
+        return productClient.queryProductByPage(
+            query.getPageNo(), 
+            query.getPageSize(), 
+            query.getIsAsc(), 
+            query.getSortBy(), 
+            category);
     }
 
     @Operation(summary = "分页查询", description = "通用商品分页查询")
-    @GetMapping("/select/page")
+    @RequestMapping(value = "/select/page", method = {RequestMethod.GET, RequestMethod.POST})
     public Result<PageDTO<ProductDTO>> queryProductByPage(
-            @Parameter(description = "分页参数") PageQuery query) {
-        log.info("根据PageQuery查询分页");
-        return productClient.queryProductByPage(query);
+            @Parameter(description = "分页参数") PageQuery query,
+            @RequestParam(value = "storeId", required = false) Long storeId) {
+        if (storeId == null) {
+            Staff me = staffService.getByUserId();
+            if (me == null || me.getStoreId() == null) {
+                return Result.error("未识别当前店铺信息");
+            }
+            storeId = me.getStoreId();
+        }
+        log.info("根据PageQuery查询分页, storeId={}", storeId);
+        return productClient.queryProductByStore(
+            query.getPageNo(), 
+            query.getPageSize(), 
+            query.getIsAsc(), 
+            query.getSortBy(), 
+            storeId);
     }
 
     @Operation(summary = "分类分页查询", description = "按分类分页查询商品")
@@ -93,7 +115,12 @@ public class StoreProductController {
             @Parameter(description = "分类ID", required = true, example = "101")
             @PathVariable Long categoryId) {
         log.info("按类型id：{}查找商品：{}", categoryId, query);
-        return productClient.queryProductWithCategoryByPage(query,categoryId);
+        return productClient.queryProductWithCategoryByPage(
+            query.getPageNo(), 
+            query.getPageSize(), 
+            query.getIsAsc(), 
+            query.getSortBy(), 
+            categoryId);
     }
 
 

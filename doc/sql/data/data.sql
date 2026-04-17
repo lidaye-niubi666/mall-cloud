@@ -103,16 +103,16 @@ INSERT INTO `mall-store`.`store`
                                  (1019,'企业采购店',1,0),
                                  (1020,'扶贫助农店',1,0);
 
--- 员工数据（40条）
+-- 员工数据（20条：一个员工对应一个店铺，避免重复）
 INSERT INTO `mall-store`.`staff`
-(user_id,store_id,position)
+(`user_id`,`store_id`,`position`)
 SELECT
     u.id,
-    s.id,
-    CASE WHEN u.id%2=0 THEN '店员' ELSE '店长' END
-FROM `mall-store`.`store` s
-         JOIN (SELECT id FROM `mall-user`.`user` WHERE user_type='staff' LIMIT 40) u
-              ON s.id BETWEEN 1001 AND 1020;
+    1000 + (u.id - 10) AS store_id, -- 11->1001, 12->1002, ... 30->1020
+    CASE WHEN MOD(u.id, 2) = 0 THEN '店员' ELSE '店长' END AS position
+FROM `mall-user`.`user` u
+WHERE u.user_type = 'staff'
+  AND u.id BETWEEN 11 AND 30;
 
 -- 商品类目（扩展为12个主流分类）
 INSERT INTO `mall-product`.`categories`

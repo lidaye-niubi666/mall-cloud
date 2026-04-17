@@ -3,6 +3,8 @@ package com.mall.common.result;
 import lombok.Data;
 
 import java.io.Serializable;
+import java.util.Map;
+
 /**
  * 后端统一返回结果
  * @param <T>
@@ -47,5 +49,13 @@ public class Result <T> implements Serializable {
         result.code = code;
         result.data = data;
         return result;
+    }
+
+    public static Result<Map<String, Object>> success(String mes, Map<String, Object> result) {
+        Result<Map<String, Object>> res = new Result<>();
+        res.setCode(1);
+        res.setMsg(mes);
+        res.setData(result);
+        return res;
     }
 }

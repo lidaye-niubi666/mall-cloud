@@ -20,16 +20,29 @@ public class StaffServiceImpl extends ServiceImpl<StaffMapper, Staff> implements
     @Override
     public Staff getByUserId() {
         Long userId = UserContext.getUser();
+        if (userId == null) {
+            return null;
+        }
+        // 历史脏数据可能出现同一个 user_id 多条记录，这里取在职且最新一条兜底
         LambdaQueryWrapper<Staff> queryWrapper = new LambdaQueryWrapper<>();
-        queryWrapper.eq(Staff::getUserId, userId);
-        return getOne(queryWrapper);
+        queryWrapper.eq(Staff::getUserId, userId)
+                .eq(Staff::getStatus, 1)
+                .orderByDesc(Staff::getId)
+                .last("limit 1");
+        return getOne(queryWrapper, false);
     }
 
     @Override
     public Staff getByUserId(Long id) {
+        if (id == null) {
+            return null;
+        }
         LambdaQueryWrapper<Staff> queryWrapper = new LambdaQueryWrapper<>();
-        queryWrapper.eq(Staff::getUserId, id);
-        return getOne(queryWrapper);
+        queryWrapper.eq(Staff::getUserId, id)
+                .eq(Staff::getStatus, 1)
+                .orderByDesc(Staff::getId)
+                .last("limit 1");
+        return getOne(queryWrapper, false);
     }
 
     @Override

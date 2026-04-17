@@ -22,6 +22,10 @@ public class AliPayConfig {
     private String appPrivateKey;
     private String alipayPublicKey;
     private String notifyUrl;
+    /**
+     * 同步返回地址（支付完成后浏览器跳转）
+     */
+    private String returnUrl;
 
 
     @PostConstruct

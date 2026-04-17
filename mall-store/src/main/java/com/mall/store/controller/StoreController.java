@@ -1,7 +1,7 @@
 package com.mall.store.controller;
 
 import com.mall.api.domain.entity.SimpleStore;
-import com.mall.api.domain.entity.User;
+import com.mall.api.domain.entity.Staff;
 import com.mall.common.result.Result;
 import com.mall.store.service.StoreService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -12,8 +12,6 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
-
-import java.util.Objects;
 
 @RestController
 @RequestMapping("/store/api")
@@ -36,10 +34,10 @@ public class StoreController {
     @GetMapping("/check")
     @Operation(summary = "检查是否是商家员工")
     public Result<String> checkStoreStaff() {
-        User vo = storeService.checkStoreStaff();
-        if (vo == null|| Objects.equals(vo.getUserType().getValue(), "customer")) {
+        Staff vo = storeService.checkStoreStaff();
+        if (vo == null) {
             return Result.error("不是商家员工");
         }
-        return Result.success("当前身份是商家员工");
+        return Result.success("当前身份是商家员工:" + vo.getPosition());
     }
 }

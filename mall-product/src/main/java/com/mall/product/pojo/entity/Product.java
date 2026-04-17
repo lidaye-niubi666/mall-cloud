@@ -50,6 +50,9 @@ public class Product implements Serializable {
     //@TableField(exist = false)
     @JsonInclude
     public BigDecimal getPriceYuan() {
+        if (price == null) {
+            return null;
+        }
         return BigDecimal.valueOf(price)
                 .divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_UP);
     }

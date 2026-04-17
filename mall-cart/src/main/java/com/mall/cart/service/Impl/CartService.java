@@ -263,4 +263,41 @@ public class CartService implements ICartService {
         String cacheKey = "cart:count:" + userId;
         stringRedisTemplate.opsForValue().set(cacheKey, String.valueOf(count), 5, TimeUnit.MINUTES);
     }
+
+    @Override
+    public Result<String> deleteByProductIds(List<Long> productIds) {
+        if (productIds == null || productIds.isEmpty()) {
+            return Result.success("无需删除");
+        }
+        Long userId = UserContext.getUser();
+        if (userId == null) {
+            return Result.error("用户未登录");
+        }
+        QueryWrapper<Cart> queryWrapper = new QueryWrapper<>();
+        queryWrapper.eq("user_id", userId)
+                .in("product_id", productIds);
+        int deleteCount = cartMapper.delete(queryWrapper);
+        if (deleteCount > 0) {
+            updateCartCountCache(userId);
+        }
+        return Result.success("删除成功");
+    }
+
+    @Override
+    public Result<String> deleteByUserIdAndProductIds(Long userId, List<Long> productIds) {
+        if (userId == null) {
+            return Result.error("用户ID不能为空");
+        }
+        if (productIds == null || productIds.isEmpty()) {
+            return Result.success("无需删除");
+        }
+        QueryWrapper<Cart> queryWrapper = new QueryWrapper<>();
+        queryWrapper.eq("user_id", userId)
+                .in("product_id", productIds);
+        int deleteCount = cartMapper.delete(queryWrapper);
+        if (deleteCount > 0) {
+            updateCartCountCache(userId);
+        }
+        return Result.success("删除成功");
+    }
 }

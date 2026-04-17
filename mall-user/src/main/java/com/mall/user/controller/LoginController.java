@@ -39,7 +39,9 @@ public class LoginController {
         String s = stringRedisTemplate.opsForValue().get(map.get("verKey"));
         String Yzm = map.get("Yzm");
         Map<String, String> login = loginService.login(username, password, s, Yzm);
-        System.out.println(login);
+        if (!"success".equals(login.get("error_message"))) {
+            return Result.error(login.get("error_message"));
+        }
         return Result.success(login);
     }
 
@@ -51,6 +53,9 @@ public class LoginController {
         String s = stringRedisTemplate.opsForValue().get(map.get("verKey"));
         String Yzm = map.get("Yzm");
         Map<String, String> staffLogin = loginService.staffLogin(username, password, s, Yzm);
+        if (!"success".equals(staffLogin.get("error_message"))) {
+            return Result.error(staffLogin.get("error_message"));
+        }
         return Result.success(staffLogin);
     }
 

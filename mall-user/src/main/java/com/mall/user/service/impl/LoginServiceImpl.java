@@ -41,6 +41,16 @@ public class LoginServiceImpl implements LoginService {
 
         Map<String, String> map = new HashMap<>();
 
+        if (user == null) {
+            map.put("error_message", "用户名或密码错误");
+            return map;
+        }
+
+        if (s == null || Yzm == null) {
+            map.put("error_message", "验证码已过期，请刷新后重试");
+            return map;
+        }
+
         // 2.检验验证码
         if (!s.equalsIgnoreCase(Yzm)) {
             map.put("error_message", "验证码输入错误");

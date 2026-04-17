@@ -39,8 +39,13 @@ public class OrderDetailVO {
         vo.setName(detail.getName());
         vo.setNum(detail.getNum());
         vo.setCreateTime(detail.getCreateTime());
-        vo.setPriceYuan(detail.getPriceYuan());
-        vo.setTotalFeeYuan(detail.getPriceYuan());
+        BigDecimal priceYuan = detail.getPriceYuan();
+        vo.setPriceYuan(priceYuan);
+        if (priceYuan != null && detail.getNum() != null) {
+            vo.setTotalFeeYuan(priceYuan.multiply(BigDecimal.valueOf(detail.getNum())));
+        } else {
+            vo.setTotalFeeYuan(null);
+        }
         vo.setImage(detail.getImage());
         vo.setOrderId(detail.getOrderId());
         return vo;
