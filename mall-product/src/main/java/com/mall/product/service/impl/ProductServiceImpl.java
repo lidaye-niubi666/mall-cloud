@@ -447,4 +447,15 @@ public class ProductServiceImpl extends ServiceImpl<ProductMapper, Product> impl
         }
         return staff.getStoreId().equals(storeId);
     }
+    
+    @Override
+    public Long countByStoreId(Long storeId) {
+        if (storeId == null) {
+            return 0L;
+        }
+        LambdaQueryWrapper<Product> wrapper = new LambdaQueryWrapper<>();
+        wrapper.eq(Product::getStoreId, storeId)
+               .eq(Product::getStatus, 1); // 1表示正常在售
+        return count(wrapper);
+    }
 }

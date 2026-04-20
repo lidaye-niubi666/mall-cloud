@@ -53,5 +53,6 @@ douyinmall:
       - /users/api/findSecondComment
       - /users/api/getCommentCount/**
       - /users/api/dev/resetPwdByUsername
+      - /admin/api/check
 
 

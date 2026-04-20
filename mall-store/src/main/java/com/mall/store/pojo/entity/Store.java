@@ -14,20 +14,52 @@ public class Store {
     private Long id;
 
     /**
-     * 商家名称
+     * 店铺名称
      */
     private String name;
+    
+    /**
+     * 店铺Logo
+     */
+    private String logo;
+    
+    /**
+     * 店铺描述
+     */
+    private String description;
+    
+    /**
+     * 联系电话
+     */
+    private String contactPhone;
+    
+    /**
+     * 店铺地址
+     */
+    private String address;
+    
+    /**
+     * 营业执照
+     */
+    private String businessLicense;
+
     /**
      * 商家状态，1启用，0关闭
      */
-    private boolean status;
+    private Boolean status;
+    
     /**
      * 是否平台级商家
      */
-    private boolean isPlatform;
+    private Boolean isPlatform;
 
     /**
      * 创建时间
      */
     private LocalDateTime createdAt;
+    
+    /**
+     * 更新时间
+     */
+    private LocalDateTime updateTime;
 }

@@ -3,15 +3,13 @@ package com.mall.store.controller;
 import com.mall.api.domain.entity.SimpleStore;
 import com.mall.api.domain.entity.Staff;
 import com.mall.common.result.Result;
+import com.mall.store.pojo.dto.StoreUpdateDTO;
 import com.mall.store.service.StoreService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequestMapping("/store/api")
@@ -40,4 +38,16 @@ public class StoreController {
         }
         return Result.success("当前身份是商家员工:" + vo.getPosition());
     }
+    
+/*    @GetMapping("/admin/info")
+    @Operation(summary = "获取当前店铺信息")
+    public Result getStoreInfo() {
+        return storeService.getStoreInfo();
+    }
+    */
+/*    @PutMapping("/admin/edit")
+    @Operation(summary = "编辑店铺信息")
+    public Result<String> editStoreInfo(@RequestBody StoreUpdateDTO updateDTO) {
+        return storeService.editStoreInfo(updateDTO);
+    }*/
 }

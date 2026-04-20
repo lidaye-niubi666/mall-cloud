@@ -31,6 +31,11 @@ springdoc:
     enabled: true
     path: /swagger-ui.html
 
+# 订单超时配置（分钟）
+order:
+  timeout:
+    minutes: 30
+
 knife4j:
   enable: true
   setting:

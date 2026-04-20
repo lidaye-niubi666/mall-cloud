@@ -83,6 +83,8 @@ public class LoginServiceImpl implements LoginService {
         map.put("phone", user.getPhone());
         map.put("balance", user.getBalance().toString());
         map.put("avatar", user.getAvatar());
+        map.put("user_type", user.getUserType() != null ? user.getUserType().getValue() : "customer"); // 用户类型：customer/staff
+        map.put("is_platform_admin", user.getPlatformAdmin() != null && user.getPlatformAdmin() ? "1" : "0"); // 是否是平台管理员
         return map;
     }
 
@@ -102,5 +104,47 @@ public class LoginServiceImpl implements LoginService {
         }
         login.put("storeId", staff.getStoreId().toString());
         return login;
+    }
+
+    @Override
+    public Map<String, Object> checkAdminPermission(String token) {
+        Map<String, Object> result = new HashMap<>();
+        
+        try {
+            // 处理Bearer前缀
+            if (token != null && token.startsWith("Bearer ")) {
+                token = token.substring(7);
+            }
+            
+            // 解析token获取用户ID
+            Long userId = jwtTool.parseToken(token);
+            if (userId == null) {
+                result.put("isAdmin", false);
+                result.put("message", "token无效");
+                return result;
+            }
+            
+            // 查询用户信息
+            User user = userMapper.selectById(userId);
+            if (user == null) {
+                result.put("isAdmin", false);
+                result.put("message", "用户不存在");
+                return result;
+            }
+            
+            // 检查是否是平台管理员
+            boolean isAdmin = user.getPlatformAdmin() != null && user.getPlatformAdmin();
+            result.put("isAdmin", isAdmin);
+            result.put("userId", userId);
+            result.put("username", user.getUsername());
+            result.put("userType", user.getUserType() != null ? user.getUserType().getValue() : "customer");
+            
+        } catch (Exception e) {
+            log.error("检查管理员权限失败: {}", e.getMessage(), e);
+            result.put("isAdmin", false);
+            result.put("message", "检查管理员权限失败: " + e.getMessage());
+        }
+        
+        return result;
     }
 }

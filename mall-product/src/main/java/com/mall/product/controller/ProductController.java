@@ -217,4 +217,11 @@ public class ProductController {
         boolean exists = productService.checkProductExists(productId);
         return exists;
     }
+    
+    @GetMapping("/store/count")
+    @Operation(summary = "统计店铺商品数量")
+    public Result<Integer> countByStore(@RequestParam("storeId") Long storeId) {
+        Long count = productService.countByStoreId(storeId);
+        return Result.success(count != null ? count.intValue() : 0);
+    }
 }

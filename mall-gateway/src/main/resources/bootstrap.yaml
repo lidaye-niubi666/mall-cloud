@@ -10,7 +10,7 @@ spring:
         - id: user
           uri: lb://mall-user
           predicates:
-            - Path=/users/api/**,/addresses/api/**,/captcha
+            - Path=/users/api/**,/addresses/api/**,/captcha,/admin/api/**
         - id: product
           uri: lb://mall-product
           predicates:
