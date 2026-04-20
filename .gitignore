@@ -1,6 +1,14 @@
-# 如果之前没有这些规则，可以添加
+# IDE
 .idea/
 *.iml
-target/
+
+# Build outputs (multi-module)
+**/target/
+
+# Logs
 logs/
+app-log/
+*.log
+
+# OS
 .DS_Store

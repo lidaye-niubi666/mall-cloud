@@ -14,7 +14,14 @@ spring:
   data:
     redis:
       host: localhost
+      port: 6379
       database: 0
+      timeout: 2000ms
+      lettuce:
+        pool:
+          max-active: 8
+          max-idle: 8
+          min-idle: 0
 
 springdoc:
   api-docs:
@@ -23,6 +30,11 @@ springdoc:
   swagger-ui:
     enabled: true
     path: /swagger-ui.html
+
+# 订单超时配置（分钟）
+order:
+  timeout:
+    minutes: 30
 
 knife4j:
   enable: true

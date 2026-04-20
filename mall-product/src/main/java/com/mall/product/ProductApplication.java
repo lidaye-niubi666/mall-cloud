@@ -11,7 +11,7 @@ import org.springframework.scheduling.annotation.EnableScheduling;
 //springboot程序的启动类
 @SpringBootApplication
 //扫描
-@MapperScan("com.mall.product.mapper")
+@MapperScan({"com.mall.product.mapper", "com.mall.common.log"})
 @ComponentScan({
         "com.mall.common",
         "com.mall.product"

@@ -28,10 +28,21 @@ public class ProductDTO {
     @JsonInclude(JsonInclude.Include.ALWAYS)
     public BigDecimal getPriceYuan() {
         if (price == null) {
-            return BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
+            return null;
         }
         return BigDecimal.valueOf(price)
                 .divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_UP);
+    }
+
+    public void setPriceYuan(BigDecimal priceYuan) {
+        if (priceYuan != null) {
+            this.price = priceYuan.multiply(BigDecimal.valueOf(100)).intValue();
+        }
+    }
+
+    @JsonIgnore
+    public void setPrice(Integer price) {
+        this.price = price;
     }
 
     @Schema(description = "库存数量", example = "100")

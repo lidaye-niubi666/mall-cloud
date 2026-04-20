@@ -103,16 +103,16 @@ INSERT INTO `mall-store`.`store`
                                  (1019,'企业采购店',1,0),
                                  (1020,'扶贫助农店',1,0);
 
--- 员工数据（40条）
+-- 员工数据（20条：一个员工对应一个店铺，避免重复）
 INSERT INTO `mall-store`.`staff`
-(user_id,store_id,position)
+(`user_id`,`store_id`,`position`)
 SELECT
     u.id,
-    s.id,
-    CASE WHEN u.id%2=0 THEN '店员' ELSE '店长' END
-FROM `mall-store`.`store` s
-         JOIN (SELECT id FROM `mall-user`.`user` WHERE user_type='staff' LIMIT 40) u
-              ON s.id BETWEEN 1001 AND 1020;
+    1000 + (u.id - 10) AS store_id, -- 11->1001, 12->1002, ... 30->1020
+    CASE WHEN MOD(u.id, 2) = 0 THEN '店员' ELSE '店长' END AS position
+FROM `mall-user`.`user` u
+WHERE u.user_type = 'staff'
+  AND u.id BETWEEN 11 AND 30;
 
 -- 商品类目（扩展为12个主流分类）
 INSERT INTO `mall-product`.`categories`
@@ -373,3 +373,29 @@ SELECT
     CASE WHEN o.status > 1 THEN 3 ELSE 1 END,
     o.payment_type
 FROM `mall-order`.`orders` o;
+
+-- 统计检测日期在2024年三月至2024年六月期间的每种农作物在不同农场的生长情况,要求查询的字段显示有农场名称、农作物名称、农作物类型、平均健康指数(保留两位小数)、每公顷平均产量(公斤保留整数,提示用cast处理)、生长天数
+-- 要求统计期间至少三次测量记录的农作物,按照平均健康指数降序排序,健康指数相同则按照产量降序排序,产量相同则按照农作物名称升序排序,提供了这三张表farms和crops和crop_data(农场监测数据表),这个生长天数只能根据种植日期来计算
+SELECT
+  f.name AS 农场名称,
+  c.name AS 农作物名称,
+  c.type AS 农作物类型,
+  ROUND(AVG(cd.health_index), 2) AS 平均健康指数,
+  CAST(AVG(cd.yield) AS UNSIGNED) AS 每公顷平均产量,
+  DATEDIFF(MAX(cd.measure_date), MIN(cd.measure_date)) AS 生长天数
+FROM
+  farms f
+  JOIN crops c ON f.id = c.farm_id
+  JOIN crop_data cd ON c.id = cd.crop_id
+WHERE
+  cd.measure_date BETWEEN '2024-03-01' AND '2024-06-30'
+  AND c.id IN (
+    SELECT
+      crop_id
+    FROM
+      crop_data
+    GROUP BY
+      crop_id
+    HAVING
+      COUNT(*) >= 3
+  )

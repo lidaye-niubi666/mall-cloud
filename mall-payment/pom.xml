@@ -68,11 +68,6 @@
             <artifactId>mall-api</artifactId>
         </dependency>
 
-        <dependency>
-            <groupId>org.springframework.data</groupId>
-            <artifactId>spring-data-redis</artifactId>
-        </dependency>
-
         <!-- 修改后 -->
         <dependency>
             <groupId>com.github.xiaoymin</groupId>

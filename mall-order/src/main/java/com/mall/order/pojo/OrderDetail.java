@@ -35,6 +35,9 @@ public class OrderDetail {
     // 前端展示用元单位
     //@TableField(exist = false)
     public BigDecimal getPriceYuan() {
+        if (price == null) {
+            return null;
+        }
         return BigDecimal.valueOf(price)
                 .divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_UP);
     }

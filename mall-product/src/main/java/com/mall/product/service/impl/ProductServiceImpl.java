@@ -28,6 +28,8 @@ import com.mall.product.pojo.entity.Product;
 import com.mall.product.pojo.vo.PageVO;
 import com.mall.product.pojo.vo.ProductVO;
 import com.mall.product.service.CategoryService;
+
+import java.math.BigDecimal;
 import com.mall.product.service.ProductService;
 import org.elasticsearch.action.bulk.BulkRequest;
 import org.elasticsearch.action.index.IndexRequest;
@@ -48,6 +50,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.util.CollectionUtils;
 
+import java.math.BigDecimal;
 import java.io.IOException;
 import java.util.*;
 
@@ -120,13 +123,16 @@ public class ProductServiceImpl extends ServiceImpl<ProductMapper, Product> impl
     public Result<OrderDetailProduct> getByName(String name) {
         try {
             QueryWrapper<Product> qw=new QueryWrapper<>();
-            qw.eq("name",name);
+            qw.eq("name", name);
             Product product = productMapper.selectOne(qw);
+            if (product == null) {
+                return Result.error("商品不存在");
+            }
             OrderDetailProduct bean = BeanUtil.toBean(product, OrderDetailProduct.class);
             return Result.success(bean);
         }catch (Exception e){
             e.printStackTrace();
-            return Result.error(e.getMessage());
+            return Result.error("商品信息查询异常");
         }
     }
 
@@ -143,6 +149,18 @@ public class ProductServiceImpl extends ServiceImpl<ProductMapper, Product> impl
         product.setStock(product.getStock()-1);
         int i = productMapper.updateById(product);
         return i;
+    }
+
+    @Override
+    public boolean decrementStock(Long productId, Integer num) {
+        if (productId == null || num == null || num <= 0) {
+            return false;
+        }
+        LambdaUpdateWrapper<Product> wrapper = new LambdaUpdateWrapper<>();
+        wrapper.eq(Product::getId, productId)
+                .ge(Product::getStock, num)
+                .setSql("stock = stock - " + num);
+        return update(wrapper);
     }
 
     List<String> getRecommends(SearchResponse response) {
@@ -278,7 +296,21 @@ public class ProductServiceImpl extends ServiceImpl<ProductMapper, Product> impl
             throw new CategoryNotFoundException(MessageConstant.CATEGORY_NOT_FOUND_ERROR);
         }
         // 进行新增操作
-        Product product = BeanUtil.copyProperties(productDTO, Product.class);
+        Product product = new Product();
+        product.setStoreId(productDTO.getStoreId());
+        product.setName(productDTO.getName());
+        if (productDTO.getPriceYuan() != null) {
+            product.setPrice(productDTO.getPriceYuan().multiply(BigDecimal.valueOf(100)).intValue());
+        } else {
+            product.setPrice(0); // Default price if not provided
+        }
+        product.setStock(productDTO.getStock());
+        product.setImage(productDTO.getImage());
+        product.setCategory(productDTO.getCategory());
+        product.setSold(productDTO.getSold() != null ? productDTO.getSold() : 0);
+        product.setCommentCount(productDTO.getCommentCount() != null ? productDTO.getCommentCount() : 0);
+        product.setStatus(productDTO.getStatus() != null ? productDTO.getStatus() : 1);
+        
         save(product);
     }
 
@@ -290,9 +322,9 @@ public class ProductServiceImpl extends ServiceImpl<ProductMapper, Product> impl
         if (!checked) {
             throw new UserPermissionException(MessageConstant.USER_PERMISSION_ERROR);
         }
-        // 对没有下架的商品也不能删除
-        if (!Objects.equals(product.getStatus(), ProductStatusConstant.REMOVE)) {
-            throw new ProductStatusException(MessageConstant.PRODUCT_STATUS_ERROR);
+        // 已删除的商品不能重复删除
+        if (Objects.equals(product.getStatus(), ProductStatusConstant.DELETE)) {
+            throw new ProductStatusException("商品已删除");
         }
         LambdaUpdateWrapper<Product> wrapper = new LambdaUpdateWrapper<>();
         wrapper.set(Product::getStatus, ProductStatusConstant.DELETE)
@@ -307,8 +339,40 @@ public class ProductServiceImpl extends ServiceImpl<ProductMapper, Product> impl
         if (!checked) {
             throw new UserPermissionException(MessageConstant.USER_PERMISSION_ERROR);
         }
-        Product product = BeanUtil.copyProperties(productDTO, Product.class);
-        updateById(product);
+        
+        // Use update wrapper to only update non-null fields
+        LambdaUpdateWrapper<Product> updateWrapper = new LambdaUpdateWrapper<>();
+        updateWrapper.eq(Product::getId, productDTO.getId());
+        
+        if (productDTO.getStoreId() != null) {
+            updateWrapper.set(Product::getStoreId, productDTO.getStoreId());
+        }
+        if (productDTO.getName() != null) {
+            updateWrapper.set(Product::getName, productDTO.getName());
+        }
+        if (productDTO.getPriceYuan() != null) {
+            updateWrapper.set(Product::getPrice, productDTO.getPriceYuan().multiply(BigDecimal.valueOf(100)).intValue());
+        }
+        if (productDTO.getStock() != null) {
+            updateWrapper.set(Product::getStock, productDTO.getStock());
+        }
+        if (productDTO.getImage() != null) {
+            updateWrapper.set(Product::getImage, productDTO.getImage());
+        }
+        if (productDTO.getCategory() != null) {
+            updateWrapper.set(Product::getCategory, productDTO.getCategory());
+        }
+        if (productDTO.getSold() != null) {
+            updateWrapper.set(Product::getSold, productDTO.getSold());
+        }
+        if (productDTO.getCommentCount() != null) {
+            updateWrapper.set(Product::getCommentCount, productDTO.getCommentCount());
+        }
+        if (productDTO.getStatus() != null) {
+            updateWrapper.set(Product::getStatus, productDTO.getStatus());
+        }
+        
+        update(updateWrapper);
     }
 
     @Override
@@ -382,5 +446,31 @@ public class ProductServiceImpl extends ServiceImpl<ProductMapper, Product> impl
             return false;
         }
         return staff.getStoreId().equals(storeId);
+    }
+    
+    @Override
+    public Long countByStoreId(Long storeId) {
+        if (storeId == null) {
+            return 0L;
+        }
+        LambdaQueryWrapper<Product> wrapper = new LambdaQueryWrapper<>();
+        wrapper.eq(Product::getStoreId, storeId)
+               .eq(Product::getStatus, 1); // 1表示正常在售
+        return count(wrapper);
+    }
+    
+    @Override
+    public void updateStatus(Long productId, Integer status) {
+        if (productId == null) {
+            throw new IllegalArgumentException("商品ID不能为空");
+        }
+        if (status == null) {
+            throw new IllegalArgumentException("状态不能为空");
+        }
+        
+        LambdaUpdateWrapper<Product> wrapper = new LambdaUpdateWrapper<>();
+        wrapper.eq(Product::getId, productId);
+        wrapper.set(Product::getStatus, status);
+        update(wrapper);
     }
 }

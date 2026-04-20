@@ -4,6 +4,18 @@ server:
 
 spring:
   cloud:
+    sentinel:
+      datasource:
+        ds1:
+          nacos:
+            server-addr: localhost:8848
+            dataId: sentinel-rules
+            groupId: DEFAULT_GROUP
+            rule-type: flow
+      transport:
+        dashboard: localhost:8085  # Sentinel控制台地址
+        port: 8719                # 本地启动的HTTP Server端口（默认8719）
+      eager: true
     gateway:
       discovery:
         locator:
@@ -40,5 +52,7 @@ douyinmall:
       - /users/api/findComment
       - /users/api/findSecondComment
       - /users/api/getCommentCount/**
+      - /users/api/dev/resetPwdByUsername
+      - /admin/api/check
 
 

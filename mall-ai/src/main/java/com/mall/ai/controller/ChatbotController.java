@@ -1,8 +1,9 @@
 package com.mall.ai.controller;
 
-import com.alibaba.dashscope.app.Application;
-import com.alibaba.dashscope.app.ApplicationParam;
-import com.alibaba.dashscope.app.ApplicationResult;
+import com.alibaba.dashscope.aigc.generation.Generation;
+import com.alibaba.dashscope.aigc.generation.GenerationParam;
+import com.alibaba.dashscope.aigc.generation.GenerationResult;
+import com.alibaba.dashscope.exception.ApiException;
 import com.alibaba.dashscope.exception.InputRequiredException;
 import com.alibaba.dashscope.exception.NoApiKeyException;
 import com.google.gson.Gson;
@@ -10,6 +11,8 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import io.reactivex.Flowable;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.util.StringUtils;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestMethod;
@@ -18,10 +21,13 @@ import org.springframework.web.servlet.mvc.method.annotation.ResponseBodyEmitter
 
 import java.util.concurrent.atomic.AtomicInteger;
 
-@Tag(name = "AI管理")
+@Tag(name = "通义千问")
 @RestController
 @RequestMapping("/ai/api/chatbot")
 public class ChatbotController {
+
+    @Value("${tongyi.api.key:}")
+    private String tongyiApiKey;
 
     /**
      * 实现 chat 接口，支持流式返回数据
@@ -34,6 +40,10 @@ public class ChatbotController {
         ResponseBodyEmitter emitter = new ResponseBodyEmitter(180000L);
         JsonObject jsonObject = new JsonParser().parse(query).getAsJsonObject();
         try {
+            // DashScope SDK 默认从环境变量 DASHSCOPE_API_KEY 取 key，工程里未配置会导致 403
+            if (StringUtils.hasText(tongyiApiKey)) {
+                System.setProperty("DASHSCOPE_API_KEY", tongyiApiKey.trim());
+            }
             streamCall(emitter, jsonObject.get("prompt").getAsString());
         } catch (NoApiKeyException | InputRequiredException e) {
             e.printStackTrace();
@@ -56,28 +66,24 @@ public class ChatbotController {
      * @throws InputRequiredException
      */
     public void streamCall(ResponseBodyEmitter emitter, String query) throws NoApiKeyException, InputRequiredException {
-
-        // appId 填入百炼应用 ID
-        ApplicationParam param = ApplicationParam.builder()
-                .appId("dcbf796c9540418998dc5f09f9b812eb")
+        // 不再依赖百炼应用 appId，直接使用通义千问模型，避免 App.AccessDenied 403
+        GenerationParam param = GenerationParam.builder()
+                .model("qwen-turbo")
                 .prompt(query)
                 .incrementalOutput(true)
                 .build();
 
-        Application application = new Application();
-        Flowable<ApplicationResult> result = application.streamCall(param);
+        Generation generation = new Generation();
+        Flowable<GenerationResult> result = generation.streamCall(param);
 
         AtomicInteger counter = new AtomicInteger(0);
-
         result.blockingForEach(data -> {
             int newValue = counter.incrementAndGet();
             String resData = "id:" + newValue + "\nevent:result\n:HTTP_STATUS/200\ndata:" + new Gson().toJson(data) + "\n\n";
             emitter.send(resData.getBytes(java.nio.charset.StandardCharsets.UTF_8));
-
-            if ("stop".equals(data.getOutput().getFinishReason())) {
+            if (data.getOutput() != null && "stop".equals(String.valueOf(data.getOutput().getFinishReason()))) {
                 emitter.complete();
             }
         });
-
     }
 }

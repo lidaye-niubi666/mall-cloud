@@ -30,6 +30,7 @@ public class OrderInfoServiceImpl implements OrderInfoService {
 
         QueryWrapper<OrderDetail> queryWrapper = new QueryWrapper<>();
         queryWrapper.eq("user_id", userId);
+        queryWrapper.orderByDesc("create_time"); // 按照创建时间倒序排序
 
         List<OrderDetail> list = orderDetailMapper.selectList(queryWrapper);
 

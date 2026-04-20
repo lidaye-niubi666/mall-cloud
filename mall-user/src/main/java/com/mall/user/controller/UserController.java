@@ -8,6 +8,8 @@ import com.mall.user.filter.SensitiveFilterResult;
 import com.mall.user.filter.SensitiveWordFilter;
 import com.mall.user.service.UserService;
 import com.mall.user.utils.JwtTool;
+import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
+import org.springframework.util.StringUtils;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
@@ -40,7 +42,7 @@ public class UserController {
 
 
     @GetMapping("/findUserById")
-    @Operation(summary = "查询用户信息", description = "根据用户ID获取用户详细信息") // 替换 @ApiOperation
+    @Operation(summary = "查询用户信息", description = "根据用户ID获取用户详细信息")
     public Result<User> getById() {
         Long id = UserContext.getUser();
         log.info("根据id查询用户信息：{}", id);
@@ -162,14 +164,46 @@ public class UserController {
         return Result.success(userService.updateById(user) ?"修改成功":"修改失败");
     }
 
-    @GetMapping("/users/api/{id}")
+    @GetMapping("/{id}")
     User getById(@PathVariable("id") Long id){
         return userService.getById(id);
+    }
+
+    @GetMapping("/search")
+    @Operation(summary = "按账号/手机号搜索用户")
+    public Result<List<User>> searchUsers(@RequestParam("keyword") String keyword) {
+        if (!StringUtils.hasText(keyword)) {
+            return Result.success(List.of());
+        }
+        String kw = keyword.trim();
+        List<User> list = userService.lambdaQuery()
+                .and(w -> w.like(User::getUsername, kw).or().like(User::getPhone, kw))
+                .last("limit 20")
+                .list();
+        return Result.success(list);
     }
 
     @GetMapping("/getCommentCount/{id}")
     public Result<Long> getCommentCount(@PathVariable("id") Long productId){
         return Result.success(userService.getCommentCount(productId));
+    }
+
+    @RequestMapping("/dev/resetPwdByUsername")
+    @Operation(summary = "开发调试：按用户名重置密码")
+    public Result<String> resetPwdByUsername(@RequestParam("username") String username,
+                                             @RequestParam("newPassword") String newPassword) {
+        if (username == null || username.isBlank() || newPassword == null || newPassword.isBlank()) {
+            return Result.error("参数不能为空");
+        }
+        QueryWrapper<User> qw = new QueryWrapper<>();
+        qw.eq("username", username);
+        User user = userService.getOne(qw);
+        if (user == null) {
+            return Result.error("用户不存在");
+        }
+        user.setPassword(passwordEncoder.encode(newPassword));
+        boolean ok = userService.updateById(user);
+        return ok ? Result.success("重置成功") : Result.error("重置失败");
     }
 
 }
