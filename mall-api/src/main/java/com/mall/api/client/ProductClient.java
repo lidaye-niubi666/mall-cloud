@@ -2,6 +2,7 @@ package com.mall.api.client;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.mall.api.domain.dto.ProductDTO;
+import com.mall.api.domain.dto.ProductStatusDTO;
 import com.mall.common.result.Result;
 import com.mall.api.domain.entity.OrderDetailProduct;
 import com.mall.common.domain.PageDTO;
@@ -28,7 +29,8 @@ public interface ProductClient {
     @GetMapping("/products/api/select/{id}")
     Result<ProductDTO> getProductById(@PathVariable String id);
 
-
+    @PutMapping("/products/api/updateStatus/{productId}")
+    Result<String> updateStatus(@PathVariable Long productId, @RequestBody ProductStatusDTO statusDTO) ;
 
     @Operation(summary = "新增商品", description = "创建新的商品信息")
     @PostMapping("/products/api/add")

@@ -2,6 +2,7 @@ package com.mall.store.controller;
 
 
 import com.mall.api.client.ProductClient;
+import com.mall.api.domain.dto.ProductStatusDTO;
 import com.mall.api.domain.entity.Staff;
 import com.mall.api.domain.dto.ProductDTO;
 import com.mall.common.domain.PageDTO;
@@ -123,8 +124,10 @@ public class StoreProductController {
             categoryId);
     }
 
-
-
-
+    @PutMapping("/updateStatus/{productId}")
+    @Operation(summary = "更新商品状态")
+    public Result<String> updateStatus(@PathVariable Long productId, @RequestBody ProductStatusDTO statusDTO) {
+        return productClient.updateStatus(productId, statusDTO);
+    }
 
 }

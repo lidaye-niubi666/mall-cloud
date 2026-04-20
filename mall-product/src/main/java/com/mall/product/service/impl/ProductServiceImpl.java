@@ -458,4 +458,19 @@ public class ProductServiceImpl extends ServiceImpl<ProductMapper, Product> impl
                .eq(Product::getStatus, 1); // 1表示正常在售
         return count(wrapper);
     }
+    
+    @Override
+    public void updateStatus(Long productId, Integer status) {
+        if (productId == null) {
+            throw new IllegalArgumentException("商品ID不能为空");
+        }
+        if (status == null) {
+            throw new IllegalArgumentException("状态不能为空");
+        }
+        
+        LambdaUpdateWrapper<Product> wrapper = new LambdaUpdateWrapper<>();
+        wrapper.eq(Product::getId, productId);
+        wrapper.set(Product::getStatus, status);
+        update(wrapper);
+    }
 }

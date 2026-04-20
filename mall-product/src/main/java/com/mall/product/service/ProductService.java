@@ -41,4 +41,6 @@ public interface ProductService extends IService<Product> {
     boolean decrementStock(Long productId, Integer num);
     
     Long countByStoreId(Long storeId);
+    
+    void updateStatus(Long productId, Integer status);
 }

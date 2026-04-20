@@ -6,6 +6,7 @@ import com.mall.common.domain.PageDTO;
 import com.mall.common.domain.PageQuery;
 import com.mall.common.result.Result;
 import com.mall.product.pojo.dto.ProductDTO;
+import com.mall.product.pojo.dto.ProductStatusDTO;
 import com.mall.product.pojo.dto.QueryProductParams;
 import com.mall.product.pojo.entity.Product;
 import com.mall.common.constant.ProductStatusConstant;
@@ -223,5 +224,12 @@ public class ProductController {
     public Result<Integer> countByStore(@RequestParam("storeId") Long storeId) {
         Long count = productService.countByStoreId(storeId);
         return Result.success(count != null ? count.intValue() : 0);
+    }
+    
+    @PutMapping("/updateStatus/{productId}")
+    @Operation(summary = "更新商品状态")
+    public Result<String> updateStatus(@PathVariable Long productId, @RequestBody ProductStatusDTO statusDTO) {
+        productService.updateStatus(productId, statusDTO.getStatus());
+        return Result.success("更新成功");
     }
 }
