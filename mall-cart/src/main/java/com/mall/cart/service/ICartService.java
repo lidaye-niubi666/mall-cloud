@@ -28,4 +28,8 @@ public interface ICartService {
     Result<Integer> count();
 
     Result<CartClearVO> deleteCartItems(List<String>cartItemIds);
+
+    Result<String> deleteByProductIds(List<Long> productIds);
+
+    Result<String> deleteByUserIdAndProductIds(Long userId, List<Long> productIds);
 }

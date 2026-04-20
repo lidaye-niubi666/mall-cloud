@@ -5,8 +5,10 @@ import com.mall.common.result.Result;
 import com.mall.product.pojo.entity.Product;
 import com.mall.product.service.ProductService;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
@@ -45,6 +47,12 @@ public class OrderDetailProductController {
     @GetMapping("/products/order/api/decreProductStockByName/{name}")
     Integer decrement(@PathVariable("name")String name){
         return productService.decreProductStockByName(name);
+    }
+
+    @PostMapping("/products/order/api/decrementStock")
+    public Result<Void> decrementStock(@RequestParam("productId") Long productId, @RequestParam("num") Integer num) {
+        boolean ok = productService.decrementStock(productId, num);
+        return ok ? Result.success() : Result.error("库存扣减失败");
     }
 
 }

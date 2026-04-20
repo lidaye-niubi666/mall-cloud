@@ -9,7 +9,7 @@ import org.springframework.context.annotation.ComponentScan;
 
 //扫描
 @SpringBootApplication
-@MapperScan("com.mall.payment.mapper")
+@MapperScan({"com.mall.payment.mapper", "com.mall.common.log"})
 @ComponentScan({
         "com.mall.common",
         "com.mall.payment"

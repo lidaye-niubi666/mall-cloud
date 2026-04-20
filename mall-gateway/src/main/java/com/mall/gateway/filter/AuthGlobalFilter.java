@@ -1,6 +1,5 @@
 package com.mall.gateway.filter;
 
-import com.mall.gateway.utils.CollUtils;
 import com.mall.gateway.config.AuthProperties;
 import com.mall.gateway.utils.JwtTool;
 import lombok.RequiredArgsConstructor;
@@ -12,10 +11,9 @@ import org.springframework.http.server.reactive.ServerHttpRequest;
 import org.springframework.http.server.reactive.ServerHttpResponse;
 import org.springframework.stereotype.Component;
 import org.springframework.util.AntPathMatcher;
+import org.springframework.util.StringUtils;
 import org.springframework.web.server.ServerWebExchange;
 import reactor.core.publisher.Mono;
-
-import java.util.List;
 
 @Component
 @RequiredArgsConstructor
@@ -23,9 +21,7 @@ import java.util.List;
 public class AuthGlobalFilter implements GlobalFilter, Ordered {
 
     private final JwtTool jwtTool;
-
     private final AuthProperties authProperties;
-
     private final AntPathMatcher antPathMatcher = new AntPathMatcher();
 
     @Override
@@ -34,46 +30,50 @@ public class AuthGlobalFilter implements GlobalFilter, Ordered {
         // 1.获取Request
         ServerHttpRequest request = exchange.getRequest();
         // 2.判断是否不需要拦截
-        if(isExclude(request.getPath().toString())){
-
+        if (isExclude(request.getPath().toString())) {
             return chain.filter(exchange);
         }
 
-        String token = null;
-        List<String> headers = request.getHeaders().get("Authorization");
-        System.out.println(headers);
-        if (!CollUtils.isEmpty(headers)) {
-            token = headers.get(0);
+        String token = request.getHeaders().getFirst("Authorization");
+        if (!StringUtils.hasText(token)) {
+            ServerHttpResponse response = exchange.getResponse();
+            response.setRawStatusCode(401);
+            return response.setComplete();
+        }
+        if (token.startsWith("Bearer ")) {
+            token = token.substring("Bearer ".length());
         }
         // 4.校验并解析token
-        Long userId = null;
+        Long userId;
         try {
             userId = jwtTool.parseToken(token);
         } catch (RuntimeException e) {
-            // 如果无效，拦截
-//            System.out.println("拦截");
             ServerHttpResponse response = exchange.getResponse();
             response.setRawStatusCode(401);
             return response.setComplete();
         }
 
-        // TODO 5.如果有效，传递用户信息
-        System.out.println("userId = " + userId);
-        System.out.println("token 有效");
+        // 5.如果有效，传递用户信息
         String userInfo = userId.toString();
 
-        // 修改转发逻辑，确保头信息传递
-        ServerWebExchange ex = exchange.mutate()
-                .request(originalRequest -> originalRequest.build().mutate()
-                        .header("user-info", userInfo) // 添加新头
-                        .build())
+        // 修复：正确添加 header
+        ServerHttpRequest mutatedRequest = request.mutate()
+                .header("user-info", userInfo)
                 .build();
+
+        ServerWebExchange ex = exchange.mutate()
+                .request(mutatedRequest)
+                .build();
+
         return chain.filter(ex);
     }
 
     private boolean isExclude(String antPath) {
+        if (authProperties.getExcludePaths() == null || authProperties.getExcludePaths().isEmpty()) {
+            return false;
+        }
         for (String pathPattern : authProperties.getExcludePaths()) {
-            if(antPathMatcher.match(pathPattern, antPath)){
+            if (antPathMatcher.match(pathPattern, antPath)) {
                 return true;
             }
         }

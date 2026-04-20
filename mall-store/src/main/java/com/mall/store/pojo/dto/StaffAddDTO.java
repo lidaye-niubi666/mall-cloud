@@ -34,7 +34,7 @@ public class StaffAddDTO {
     /**
      * 创建时间
      */
-    private LocalDateTime createAt;
+    private LocalDateTime createdAt;
 
     /**
      * 修改时间

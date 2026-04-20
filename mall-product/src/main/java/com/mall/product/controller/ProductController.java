@@ -6,8 +6,10 @@ import com.mall.common.domain.PageDTO;
 import com.mall.common.domain.PageQuery;
 import com.mall.common.result.Result;
 import com.mall.product.pojo.dto.ProductDTO;
+import com.mall.product.pojo.dto.ProductStatusDTO;
 import com.mall.product.pojo.dto.QueryProductParams;
 import com.mall.product.pojo.entity.Product;
+import com.mall.common.constant.ProductStatusConstant;
 import com.mall.product.pojo.vo.PageVO;
 import com.mall.product.pojo.vo.ProductVO;
 import com.mall.product.service.ProductService;
@@ -24,6 +26,7 @@ import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.stream.Collectors;
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 
 @RestController
 @RequestMapping("/products/api")
@@ -108,32 +111,97 @@ public class ProductController {
     @Operation(summary = "分页查询", description = "通用商品分页查询")
     @GetMapping("/select/byCategoryPage/{category}")
     public Result<PageDTO<ProductDTO>> queryProductByPage(
-            @Parameter(description = "分页参数") PageQuery query, @PathVariable String category) {
+            @Parameter(description = "页码", example = "1") @RequestParam(value = "pageNo", required = false) Integer pageNo,
+            @Parameter(description = "每页数量", example = "20") @RequestParam(value = "pageSize", required = false) Integer pageSize,
+            @Parameter(description = "是否升序", example = "true") @RequestParam(value = "isAsc", required = false) Boolean isAsc,
+            @Parameter(description = "排序字段", example = "createTime") @RequestParam(value = "sortBy", required = false) String sortBy,
+            @PathVariable String category) {
         try {
             category = URLDecoder.decode(category, StandardCharsets.UTF_8.name());
         } catch (UnsupportedEncodingException e) {
             log.error("URL解码失败", e);
         }
+        // 创建PageQuery对象
+        PageQuery query = new PageQuery();
+        if (pageNo != null) query.setPageNo(pageNo);
+        if (pageSize != null) query.setPageSize(pageSize);
+        if (isAsc != null) query.setIsAsc(isAsc);
+        if (sortBy != null) query.setSortBy(sortBy);
+        
         return Result.success(productService.guessYou(query,category));
     }
 
     @Operation(summary = "分页查询", description = "通用商品分页查询")
     @GetMapping("/select/page")
     public Result<PageDTO<ProductDTO>> queryProductByPage(
-            @Parameter(description = "分页参数") PageQuery query) {
-        Page<Product> result = productService.page(query.toMpPage("update_time", false));
-        PageDTO<ProductDTO> pageDTO = PageDTO.of(result, ProductDTO.class);
-        pageDTO.getList().forEach(ProductDTO::getPriceYuan);
-        return Result.success(pageDTO);
+            @Parameter(description = "页码", example = "1") @RequestParam(value = "pageNo", required = false) Integer pageNo,
+            @Parameter(description = "每页数量", example = "20") @RequestParam(value = "pageSize", required = false) Integer pageSize,
+            @Parameter(description = "是否升序", example = "true") @RequestParam(value = "isAsc", required = false) Boolean isAsc,
+            @Parameter(description = "排序字段", example = "createTime") @RequestParam(value = "sortBy", required = false) String sortBy) {
+        try {
+            // 创建PageQuery对象
+            PageQuery query = new PageQuery();
+            if (pageNo != null) query.setPageNo(pageNo);
+            if (pageSize != null) query.setPageSize(pageSize);
+            if (isAsc != null) query.setIsAsc(isAsc);
+            if (sortBy != null) query.setSortBy(sortBy);
+            
+            log.info("查询商品分页，参数: pageNo={}, pageSize={}, isAsc={}, sortBy={}", 
+                    pageNo, pageSize, isAsc, sortBy);
+            Page<Product> result = productService.page(query.toMpPage("update_time", false));
+            PageDTO<ProductDTO> pageDTO = PageDTO.of(result, ProductDTO.class);
+            log.info("查询成功，返回 {} 条记录", pageDTO.getList() != null ? pageDTO.getList().size() : 0);
+            return Result.success(pageDTO);
+        } catch (Exception e) {
+            log.error("查询商品分页失败: {}", e.getMessage(), e);
+            return Result.error("查询商品失败: " + e.getMessage());
+        }
+    }
+
+    @Operation(summary = "按店铺分页查询", description = "按店铺ID分页查询商品")
+    @RequestMapping(value = "/select/page/byStore", method = {RequestMethod.GET, RequestMethod.POST})
+    public Result<PageDTO<ProductDTO>> queryProductByStore(
+            @Parameter(description = "页码", example = "1") @RequestParam(value = "pageNo", required = false) Integer pageNo,
+            @Parameter(description = "每页数量", example = "20") @RequestParam(value = "pageSize", required = false) Integer pageSize,
+            @Parameter(description = "是否升序", example = "true") @RequestParam(value = "isAsc", required = false) Boolean isAsc,
+            @Parameter(description = "排序字段", example = "createTime") @RequestParam(value = "sortBy", required = false) String sortBy,
+            @RequestParam("storeId") Long storeId) {
+        if (storeId == null) {
+            return Result.error("缺少店铺ID");
+        }
+        // 创建PageQuery对象
+        PageQuery query = new PageQuery();
+        if (pageNo != null) query.setPageNo(pageNo);
+        if (pageSize != null) query.setPageSize(pageSize);
+        if (isAsc != null) query.setIsAsc(isAsc);
+        if (sortBy != null) query.setSortBy(sortBy);
+        
+        LambdaQueryWrapper<Product> wrapper = new LambdaQueryWrapper<>();
+        wrapper.eq(Product::getStoreId, storeId)
+                .ne(Product::getStatus, ProductStatusConstant.DELETE)
+                .orderByDesc(Product::getUpdateTime);
+        Page<Product> result = productService.page(query.toMpPage("update_time", false), wrapper);
+        return Result.success(PageDTO.of(result, ProductDTO.class));
     }
 
     @Operation(summary = "分类分页查询", description = "按分类分页查询商品")
     @GetMapping("/select/page/{categoryId}")
     public Result<PageDTO<ProductDTO>> queryProductWithCategoryByPage(
-            @Parameter(description = "分页参数") PageQuery query,
+            @Parameter(description = "页码", example = "1") @RequestParam(value = "pageNo", required = false) Integer pageNo,
+            @Parameter(description = "每页数量", example = "20") @RequestParam(value = "pageSize", required = false) Integer pageSize,
+            @Parameter(description = "是否升序", example = "true") @RequestParam(value = "isAsc", required = false) Boolean isAsc,
+            @Parameter(description = "排序字段", example = "createTime") @RequestParam(value = "sortBy", required = false) String sortBy,
             @Parameter(description = "分类ID", required = true, example = "101")
             @PathVariable Long categoryId) {
-        log.info("按类型：{}查找商品：{}", categoryId, query);
+        // 创建PageQuery对象
+        PageQuery query = new PageQuery();
+        if (pageNo != null) query.setPageNo(pageNo);
+        if (pageSize != null) query.setPageSize(pageSize);
+        if (isAsc != null) query.setIsAsc(isAsc);
+        if (sortBy != null) query.setSortBy(sortBy);
+        
+        log.info("按类型：{}查找商品：pageNo={}, pageSize={}, isAsc={}, sortBy={}", 
+                categoryId, pageNo, pageSize, isAsc, sortBy);
         return Result.success(productService.queryProductWithCategoryByPage(query, categoryId));
     }
 
@@ -149,5 +217,19 @@ public class ProductController {
     public boolean checkProductExists(@PathVariable Long productId) {
         boolean exists = productService.checkProductExists(productId);
         return exists;
+    }
+    
+    @GetMapping("/store/count")
+    @Operation(summary = "统计店铺商品数量")
+    public Result<Integer> countByStore(@RequestParam("storeId") Long storeId) {
+        Long count = productService.countByStoreId(storeId);
+        return Result.success(count != null ? count.intValue() : 0);
+    }
+    
+    @PutMapping("/updateStatus/{productId}")
+    @Operation(summary = "更新商品状态")
+    public Result<String> updateStatus(@PathVariable Long productId, @RequestBody ProductStatusDTO statusDTO) {
+        productService.updateStatus(productId, statusDTO.getStatus());
+        return Result.success("更新成功");
     }
 }

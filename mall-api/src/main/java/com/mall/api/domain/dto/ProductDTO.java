@@ -2,6 +2,7 @@ package com.mall.api.domain.dto;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonInclude;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 
@@ -21,17 +22,21 @@ public class ProductDTO {
     private String name;
 
     @Schema(description = "价格（分）", hidden = true)
-    @JsonIgnore
-    private Integer price;
+    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
+    private Long price;
 
     @Schema(description = "价格（元）", example = "5999.00", requiredMode = Schema.RequiredMode.REQUIRED)
     @JsonInclude(JsonInclude.Include.ALWAYS)
+    private BigDecimal priceYuan;
+
     public BigDecimal getPriceYuan() {
+        if (priceYuan != null) {
+            return priceYuan;
+        }
         if (price == null) {
             return BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
         }
-        return BigDecimal.valueOf(price)
-                .divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_UP);
+        return BigDecimal.valueOf(price).divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_UP);
     }
 
     @Schema(description = "库存数量", example = "100")

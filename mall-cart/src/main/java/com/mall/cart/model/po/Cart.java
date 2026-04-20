@@ -66,6 +66,9 @@ public class Cart {
      */
     @JsonInclude // 确保该字段被序列化
     public BigDecimal getPriceYuan() {
+        if (price == null) {
+            return null;
+        }
         return BigDecimal.valueOf(price)
                 .divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_UP);
     }

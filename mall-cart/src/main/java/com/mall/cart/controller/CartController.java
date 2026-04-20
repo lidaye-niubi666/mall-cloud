@@ -68,4 +68,19 @@ public class CartController {
         logger.info("清除购物车: {}",clearDTO.getCartItemIds());
         return cartService.deleteCartItems(clearDTO.getCartItemIds());
     }
+
+    @Operation(summary = "根据商品ID列表删除购物车项")
+    @DeleteMapping("/deleteByProductIds/{productIds}")
+    public Result<String> deleteByProductIds(@PathVariable List<Long> productIds) {
+        logger.info("根据商品ID列表删除购物车项: {}", productIds);
+        return cartService.deleteByProductIds(productIds);
+    }
+
+    @Operation(summary = "根据用户ID和商品ID列表删除购物车项（用于支付回调）")
+    @DeleteMapping("/deleteByUserIdAndProductIds")
+    public Result<String> deleteByUserIdAndProductIds(@RequestParam("userId") Long userId,
+                                                       @RequestParam("productIds") List<Long> productIds) {
+        logger.info("根据用户ID和商品ID列表删除购物车项: userId={}, productIds={}", userId, productIds);
+        return cartService.deleteByUserIdAndProductIds(userId, productIds);
+    }
 }

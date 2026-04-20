@@ -37,4 +37,10 @@ public interface ProductService extends IService<Product> {
     Result<OrderDetailProduct> getByName(String name);
 
     Integer decreProductStockByName(String name);
+
+    boolean decrementStock(Long productId, Integer num);
+    
+    Long countByStoreId(Long storeId);
+    
+    void updateStatus(Long productId, Integer status);
 }

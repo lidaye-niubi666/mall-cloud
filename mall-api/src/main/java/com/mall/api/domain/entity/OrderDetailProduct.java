@@ -21,6 +21,9 @@ public class OrderDetailProduct {
 
     // 添加元单位转换方法
     public BigDecimal getPriceYuan() {
+        if (price == null) {
+            return null;
+        }
         return BigDecimal.valueOf(price)
                 .divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_UP);
     }
